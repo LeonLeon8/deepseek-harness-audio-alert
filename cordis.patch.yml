@@ -1,0 +1,5 @@
+# One row: the Host half declares the editable preferences that the browser
+# Settings row writes, and the Client half owns the chime itself.
+- insert:
+    - id: notification-sound
+      name: '@local/dsh-notification-sound'

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Task sounds",
+    "description": "One sound for each of three states: a confirmation prompt (approval, choosing an option), a finished task, and a failure, including a quota interruption. Every state picks freely from nine tones, or can reuse the completion tone or stay silent; set the switch, volume, and the three tones in General settings under Task sounds, and choosing a tone plays it immediately. Subagent runs stay silent and two completions within one second merge into one sound. All tones are synthesized in the browser, so no audio file is downloaded and nothing is sent anywhere; in a web browser, click or type in the page once before audio may play. Only a session open in this page reports its run outcome and confirmation prompts; a session running only in the background plays the completion tone."
+  }
+}

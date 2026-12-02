@@ -1,0 +1,43 @@
+{
+  "name": "@local/dsh-notification-sound",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Task sounds for DeepSeek Harness: distinct tones for a confirmation prompt, a finished task, and a failure, all configurable in General settings.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LeonLeon8/deepseek-harness-audio-alert.git"
+  },
+  "homepage": "https://github.com/LeonLeon8/deepseek-harness-audio-alert#readme",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "vendor",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}
