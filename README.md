@@ -13,22 +13,20 @@ confirmation, finishes its work, or fails.
 | A task finishes | Pleased |
 | A task fails, including running out of quota | Dejected |
 
-The three default tones are built as an old-synth WALL-E style robot voice:
+Twelve tones in three groups, all synthesized in the browser:
 
-- **Pleased** (about 0.6 s) — three short rising beeps (523 → 659 → 784 Hz),
-  each with a slightly detuned twin for the hoarse tape edge, then a short
-  rising servo sigh.
-- **Dejected** — a 300 Hz to 120 Hz falling "bee-guh" with two fault stutters,
-  a short low hum, and a servo venting at the end.
-- **Curious** — a relay click, two narrow-band beeps 150 ms apart with the
-  second one rising, and a tiny head-tilt servo.
+- **WALL-E** — `done` Pleased (rising beeps and a servo sigh, about 0.6 s),
+  `fail` Dejected (a 300 → 120 Hz bee-guh with fault stutters), `ask` Curious
+  (two narrow-band beeps 150 ms apart).
+- **WALL-E bright** — `bouncy` Perky (four rising beeps), `crisp` Crisp (a clear
+  440 → 165 Hz three-step fall with an open filter and no hoarse sawtooth), and
+  `insistent` Insistent (the loudest question: 880 → 1046 → 1250 Hz).
+- **EVE** — `eveDone`, `eveFail`, `eveAsk`: clean gliding sines, no tape noise.
+- Plus the three earlier tones: `chime`, `knock`, `dings`.
 
-Each state picks any tone in **Settings → General → Task sounds**; the three
-earlier tones (`chime`, `knock`, `dings`) stay in the list. Every tone select
-has its own **Preview** button, choosing a tone also plays it, and the row
-carries the volume and a master switch.
-
-All tones are synthesized in the browser: no audio files, no network requests.
+Every state picks any tone in **Settings → General → Task sounds**. Each tone
+select has its own **Preview** button, choosing a tone also plays it, and the
+row carries the volume and a master switch.
 
 ## Install
 

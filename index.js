@@ -11,7 +11,10 @@
 import z from './vendor/schemastery.mjs'
 
 /** Tones every select offers, matching the client's library. */
-const TONE_NAMES = ['done', 'fail', 'ask', 'chime', 'knock', 'dings']
+const TONE_NAMES = [
+  'done', 'fail', 'ask', 'bouncy', 'crisp', 'insistent',
+  'eveDone', 'eveFail', 'eveAsk', 'chime', 'knock', 'dings',
+]
 /** `same` reuses the completion tone; `off` plays nothing. */
 const SPECIAL_TONES = ['same', 'off']
 

@@ -28,13 +28,22 @@ window.__ModuleLoader__.load({
       done: { render: renderDone },
       fail: { render: renderFail },
       ask: { render: renderAsk },
+      bouncy: { render: renderBouncy },
+      crisp: { render: renderCrisp },
+      insistent: { render: renderInsistent },
+      eveDone: { render: renderEveDone },
+      eveFail: { render: renderEveFail },
+      eveAsk: { render: renderEveAsk },
       chime: { wave: 'sine', notes: [[659.25, 0, 0.24], [987.77, 0.11, 0.34]] },
       knock: { wave: 'triangle', notes: [[392, 0, 0.09], [392, 0.14, 0.09]] },
       dings: { wave: 'sine', notes: [[1046.5, 0, 0.16], [1046.5, 0.12, 0.22]] },
     }
 
     /** Every tone a select offers, in display order. */
-    const TONE_NAMES = ['done', 'fail', 'ask', 'chime', 'knock', 'dings']
+    const TONE_NAMES = [
+      'done', 'fail', 'ask', 'bouncy', 'crisp', 'insistent',
+      'eveDone', 'eveFail', 'eveAsk', 'chime', 'knock', 'dings',
+    ]
     /** `same` reuses the completion tone; `off` plays nothing. */
     const SPECIAL_TONES = ['same', 'off']
     /** Options the failure and confirmation selects offer. */
@@ -225,6 +234,143 @@ window.__ModuleLoader__.load({
       })
       noise(context, { at: start, duration: 0.28, level: volume * 0.022, filter: 3200, q: 0.6 })
     }
+
+    /**
+     * WALL-E bright set, "perky": four quick rising beeps, brighter and a bit
+     * louder than `done`, closed by a short servo hop.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderBouncy(context, start, volume) {
+      const steps = [[523.25, 0], [659.25, 0.09], [783.99, 0.18], [880, 0.27]]
+      for (const [frequency, offset] of steps) {
+        const at = start + offset
+        note(context, { at, frequency, duration: 0.1, wave: 'square', level: volume * 0.44, filter: 3000, q: 0.6, glide: frequency * 1.005 })
+        note(context, { at, frequency: frequency * 1.006, duration: 0.1, wave: 'triangle', level: volume * 0.2, filter: 2400, q: 0.6 })
+        noise(context, { at, duration: 0.04, level: volume * 0.04, filter: 3400, q: 0.6 })
+      }
+      note(context, {
+        at: start + 0.38, frequency: 260, glide: 420, duration: 0.14, wave: 'triangle',
+        level: volume * 0.34, filter: 1100, filterType: 'bandpass', q: 2,
+        vibrato: { rate: 30, depth: 26 },
+      })
+      noise(context, { at: start + 0.38, duration: 0.13, level: volume * 0.06, filter: 1400, sweepTo: 2800, q: 1.2 })
+    }
+
+    /**
+     * WALL-E bright set, "crisp": a clear descending three-step bwoop with an
+     * open filter, so failure reads without being muffled or hoarse.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderCrisp(context, start, volume) {
+      const steps = [[440, 330, 0, 0.16], [330, 220, 0.18, 0.18], [220, 165, 0.38, 0.14]]
+      for (const [from, to, offset, duration] of steps) {
+        note(context, {
+          at: start + offset, frequency: from, glide: to, duration, wave: 'triangle',
+          level: volume * 0.46, filter: 2600, filterGlide: 1600, q: 1.2,
+        })
+        noise(context, { at: start + offset, duration: 0.025, level: volume * 0.06, filter: 2200, q: 1.2 })
+      }
+      note(context, {
+        at: start + 0.54, frequency: 260, glide: 170, duration: 0.1, wave: 'sine',
+        level: volume * 0.22, filter: 1200, filterType: 'bandpass', q: 1.4,
+        vibrato: { rate: 20, depth: 12 },
+      })
+    }
+
+    /**
+     * WALL-E bright set, "insistent": a loud relay click and two strong beeps
+     * whose last one rises a long way, so the question carries across a room.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderInsistent(context, start, volume) {
+      noise(context, { at: start, duration: 0.014, level: volume * 0.2, filter: 2800, q: 0.8 })
+      note(context, {
+        at: start + 0.02, frequency: 880, glide: 940, duration: 0.1, wave: 'square',
+        level: volume * 0.52, filter: 1800, filterType: 'bandpass', q: 1.6,
+      })
+      note(context, {
+        at: start + 0.17, frequency: 1046.5, glide: 1244.5, duration: 0.18, wave: 'square',
+        level: volume * 0.5, filter: 2200, filterType: 'bandpass', q: 1.6,
+      })
+      note(context, {
+        at: start + 0.19, frequency: 1244.5, glide: 1397, duration: 0.1, wave: 'sine',
+        level: volume * 0.14, filter: 2600, filterType: 'bandpass', q: 3,
+        vibrato: { rate: 36, depth: 36 },
+      })
+      noise(context, { at: start, duration: 0.32, level: volume * 0.05, filter: 3400, q: 0.6 })
+    }
+
+    /**
+     * EVE style "done": a smooth two-stage rising glide, a soft high ping, and
+     * an airy sweep. Clean sines only, no tape noise.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderEveDone(context, start, volume) {
+      note(context, {
+        at: start, frequency: 660, glide: 880, duration: 0.16, wave: 'sine',
+        level: volume * 0.5, filter: 4200, q: 0.7,
+      })
+      note(context, {
+        at: start + 0.17, frequency: 880, glide: 1174.66, duration: 0.2, wave: 'sine',
+        level: volume * 0.46, filter: 4600, q: 0.7,
+      })
+      note(context, {
+        at: start + 0.36, frequency: 1567.98, duration: 0.24, wave: 'sine',
+        level: volume * 0.16, filter: 5200, q: 0.8,
+      })
+      noise(context, { at: start, duration: 0.34, level: volume * 0.04, filter: 2600, sweepTo: 5200, q: 0.9 })
+    }
+
+    /**
+     * EVE style "fail": a soft descending glide in two steps with a gentle
+     * pulse and a short low body; clear, never an alarm.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderEveFail(context, start, volume) {
+      note(context, {
+        at: start, frequency: 520, glide: 330, duration: 0.22, wave: 'sine',
+        level: volume * 0.46, filter: 2400, q: 0.8, vibrato: { rate: 5, depth: 4 },
+      })
+      note(context, {
+        at: start + 0.24, frequency: 330, glide: 208, duration: 0.24, wave: 'triangle',
+        level: volume * 0.38, filter: 1800, q: 0.8,
+      })
+      note(context, { at: start, frequency: 92, duration: 0.18, wave: 'sine', level: volume * 0.12 })
+      noise(context, { at: start + 0.46, duration: 0.08, level: volume * 0.05, filter: 1400, sweepTo: 600, q: 0.9 })
+    }
+
+    /**
+     * EVE style "ask": a bright rising question chirp and a second, higher
+     * wave; clean and carrying.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderEveAsk(context, start, volume) {
+      note(context, {
+        at: start, frequency: 880, glide: 1174.66, duration: 0.2, wave: 'sine',
+        level: volume * 0.5, filter: 3400, q: 0.8,
+      })
+      note(context, {
+        at: start + 0.22, frequency: 1318.51, glide: 1396.91, duration: 0.12, wave: 'sine',
+        level: volume * 0.34, filter: 3800, q: 0.9,
+      })
+      note(context, {
+        at: start + 0.24, frequency: 1760, glide: 1975.53, duration: 0.08, wave: 'sine',
+        level: volume * 0.1, filter: 4200, q: 1,
+      })
+      noise(context, { at: start, duration: 0.3, level: volume * 0.03, filter: 3000, sweepTo: 5000, q: 0.8 })
+    }
     /** Provider failure codes that mean the account or its quota ran out. */
     const QUOTA_CODES = new Set(['QUOTA', 'ACCOUNT_QUOTA'])
 
@@ -241,6 +387,12 @@ window.__ModuleLoader__.load({
       'tone.done': '得意',
       'tone.fail': '泄气',
       'tone.ask': '疑问',
+      'tone.bouncy': '雀跃',
+      'tone.crisp': '干脆',
+      'tone.insistent': '追问',
+      'tone.eveDone': 'EVE 完成',
+      'tone.eveFail': 'EVE 失败',
+      'tone.eveAsk': 'EVE 询问',
       'tone.chime': '清脆',
       'tone.knock': '叩击',
       'tone.dings': '双叮',
@@ -263,6 +415,12 @@ window.__ModuleLoader__.load({
       'tone.done': 'Pleased',
       'tone.fail': 'Dejected',
       'tone.ask': 'Curious',
+      'tone.bouncy': 'Perky',
+      'tone.crisp': 'Crisp',
+      'tone.insistent': 'Insistent',
+      'tone.eveDone': 'EVE done',
+      'tone.eveFail': 'EVE fail',
+      'tone.eveAsk': 'EVE ask',
       'tone.chime': 'Chime',
       'tone.knock': 'Knock',
       'tone.dings': 'Double ding',
