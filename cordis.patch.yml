@@ -6,4 +6,4 @@
 # orphan those values. The package name follows the repository.
 - insert:
     - id: notification-sound
-      name: '@local/dsh-audio-alert'
+      name: 'dsh-audio-alert'

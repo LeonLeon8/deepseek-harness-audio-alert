@@ -11,7 +11,10 @@
 import z from './vendor/schemastery.mjs'
 
 /** Tones every select offers, matching the client's library. */
-const TONE_NAMES = ['chime', 'rise', 'soft', 'ping', 'dings', 'beep', 'alert', 'low', 'knock']
+const TONE_NAMES = [
+  'chime', 'rise', 'bell', 'chord', 'marimba', 'soft', 'ping',
+  'dings', 'beep', 'pulse', 'alert', 'low', 'sweep', 'knock', 'woodblock',
+]
 /** `same` reuses the completion tone; `off` plays nothing. */
 const SPECIAL_TONES = ['same', 'off']
 

@@ -9,7 +9,7 @@
  * preferences arrive (so a stored "off" is always respected).
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-audio-alert',
+  id: 'dsh-audio-alert',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -27,17 +27,26 @@ window.__ModuleLoader__.load({
     const TONES = {
       chime: { wave: 'sine', notes: [[659.25, 0, 0.24], [987.77, 0.11, 0.34]] },
       rise: { wave: 'sine', notes: [[523.25, 0, 0.2], [659.25, 0.1, 0.2], [783.99, 0.2, 0.32]] },
+      bell: { wave: 'sine', notes: [[783.99, 0, 0.6]] },
+      chord: { wave: 'sine', notes: [[523.25, 0, 0.5], [659.25, 0, 0.5], [783.99, 0, 0.5]] },
+      marimba: { wave: 'triangle', notes: [[440, 0, 0.16], [587.33, 0.08, 0.16], [880, 0.16, 0.3]] },
       soft: { wave: 'sine', notes: [[523.25, 0, 0.26], [659.25, 0.12, 0.3]] },
       ping: { wave: 'sine', notes: [[1318.51, 0, 0.5]] },
       dings: { wave: 'sine', notes: [[1046.5, 0, 0.16], [1046.5, 0.12, 0.22]] },
       beep: { wave: 'square', notes: [[880, 0, 0.18]] },
+      pulse: { wave: 'sine', notes: [[660, 0, 0.08], [660, 0.12, 0.08], [660, 0.24, 0.08]] },
       alert: { wave: 'sine', notes: [[659.25, 0, 0.22], [493.88, 0.13, 0.34]] },
       low: { wave: 'sine', notes: [[330, 0, 0.3]] },
+      sweep: { wave: 'sine', notes: [[880, 0, 0.16], [698.46, 0.1, 0.16], [554.37, 0.2, 0.28]] },
       knock: { wave: 'triangle', notes: [[392, 0, 0.09], [392, 0.14, 0.09]] },
+      woodblock: { wave: 'triangle', notes: [[520, 0, 0.07]] },
     }
 
     /** Every tone a select offers, in display order. */
-    const TONE_NAMES = ['chime', 'rise', 'soft', 'ping', 'dings', 'beep', 'alert', 'low', 'knock']
+    const TONE_NAMES = [
+      'chime', 'rise', 'bell', 'chord', 'marimba', 'soft', 'ping',
+      'dings', 'beep', 'pulse', 'alert', 'low', 'sweep', 'knock', 'woodblock',
+    ]
     /** `same` reuses the completion tone; `off` plays nothing. */
     const SPECIAL_TONES = ['same', 'off']
     /** Options the failure and confirmation selects offer. */
@@ -59,13 +68,19 @@ window.__ModuleLoader__.load({
       'attentionAria': '待确认音色',
       'tone.chime': '清脆',
       'tone.rise': '上行',
+      'tone.bell': '钟鸣',
+      'tone.chord': '和弦',
+      'tone.marimba': '木琴',
       'tone.soft': '柔和',
-      'tone.ping': '钟声',
+      'tone.ping': '高音',
       'tone.dings': '双叮',
       'tone.beep': '哔声',
+      'tone.pulse': '三连',
       'tone.alert': '下行',
       'tone.low': '低音',
+      'tone.sweep': '滑落',
       'tone.knock': '叩击',
+      'tone.woodblock': '木块',
       'tone.same': '同完成',
       'tone.off': '不响',
       'preview': '试听',
@@ -84,13 +99,19 @@ window.__ModuleLoader__.load({
       'attentionAria': 'Confirmation tone',
       'tone.chime': 'Chime',
       'tone.rise': 'Rising',
+      'tone.bell': 'Bell',
+      'tone.chord': 'Chord',
+      'tone.marimba': 'Marimba',
       'tone.soft': 'Soft',
       'tone.ping': 'Ping',
       'tone.dings': 'Double ding',
       'tone.beep': 'Beep',
+      'tone.pulse': 'Pulse',
       'tone.alert': 'Descending',
       'tone.low': 'Low',
+      'tone.sweep': 'Sweep',
       'tone.knock': 'Knock',
+      'tone.woodblock': 'Woodblock',
       'tone.same': 'Same as completion',
       'tone.off': 'Silent',
       'preview': 'Preview',
@@ -180,6 +201,14 @@ window.__ModuleLoader__.load({
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
+.dsh-audio-alert__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dsh-audio-alert__preview {
+  padding: 0 10px;
+}
 .dsh-audio-alert__error {
   margin-top: 8px;
   color: var(--dsw-alias-state-error-primary);
@@ -264,7 +293,10 @@ window.__ModuleLoader__.load({
      * @param props Label text, aria label, options, value, and change handler.
      * @returns the select with its label.
      */
-    function ToneChoice({ id, label, ariaLabel, options, value, disabled, onChange, t }) {
+    function ToneChoice({
+      label, ariaLabel, previewLabel, options, value, disabled,
+      onChange, onPreview, previewDisabled, t,
+    }) {
       return h('span', { className: 'dsh-audio-alert__choice' },
         h('span', { className: 'dsh-audio-alert__label' }, label),
         h('select', {
@@ -274,6 +306,13 @@ window.__ModuleLoader__.load({
           'aria-label': ariaLabel,
           onChange: (event) => { onChange(event.currentTarget.value) },
         }, options.map((name) => h('option', { key: name, value: name }, t('tone.' + name)))),
+        h('button', {
+          className: 'dsh-audio-alert__button dsh-audio-alert__preview',
+          type: 'button',
+          disabled: disabled || previewDisabled,
+          'aria-label': previewLabel,
+          onClick: () => { onPreview() },
+        }, t('preview')),
       )
     }
 
@@ -289,12 +328,15 @@ window.__ModuleLoader__.load({
       const state = useTaskSounds((value) => value)
       const locked = state.status === 'loading'
       const doneOptions = TONE_NAMES.concat('off')
+      // `same` plays the completion tone, so it is silent only when that is off.
+      const previewable = (choice) => (choice === 'same' ? state.tone !== 'off' : choice !== 'off')
       return h('div', { className: 'dsh-audio-alert__row' },
         h('style', { key: 'styles' }, CSS),
         h('div', { className: 'dsh-audio-alert__text' },
           h('div', { className: 'dsh-audio-alert__title' }, t('title')),
           h('div', { className: 'dsh-audio-alert__desc' }, t('description')),
           state.enabled && h('div', { className: 'dsh-audio-alert__controls' },
+            h('span', { className: 'dsh-audio-alert__label' }, t('volume')),
             h('input', {
               className: 'dsh-audio-alert__range',
               type: 'range',
@@ -307,42 +349,42 @@ window.__ModuleLoader__.load({
               onChange: (event) => { setVolume(Number(event.currentTarget.value) / 100) },
             }),
             h('span', { className: 'dsh-audio-alert__value' }, Math.round(state.volume * 100) + '%'),
-            h('button', {
-              className: 'dsh-audio-alert__button',
-              type: 'button',
-              disabled: locked,
-              onClick: () => { preview() },
-            }, t('preview')),
           ),
           state.enabled && h('div', { className: 'dsh-audio-alert__choices' },
             h(ToneChoice, {
-              id: 'done',
               label: t('doneLabel'),
               ariaLabel: t('doneAria'),
+              previewLabel: t('preview') + ' ' + t('doneAria'),
               options: doneOptions,
               value: state.tone,
               disabled: locked,
               onChange: setTone,
+              onPreview: () => { preview('done') },
+              previewDisabled: !previewable(state.tone),
               t,
             }),
             h(ToneChoice, {
-              id: 'failure',
               label: t('failureLabel'),
               ariaLabel: t('failureAria'),
+              previewLabel: t('preview') + ' ' + t('failureAria'),
               options: OTHER_TONES,
               value: state.failureTone,
               disabled: locked,
               onChange: setFailureTone,
+              onPreview: () => { preview('failure') },
+              previewDisabled: !previewable(state.failureTone),
               t,
             }),
             h(ToneChoice, {
-              id: 'attention',
               label: t('attentionLabel'),
               ariaLabel: t('attentionAria'),
+              previewLabel: t('preview') + ' ' + t('attentionAria'),
               options: OTHER_TONES,
               value: state.attentionTone,
               disabled: locked,
               onChange: setAttentionTone,
+              onPreview: () => { preview('attention') },
+              previewDisabled: !previewable(state.attentionTone),
               t,
             }),
           ),
@@ -495,7 +537,15 @@ window.__ModuleLoader__.load({
           const entry = TONES[name]
           if (context === null || entry === undefined || volume <= 0) return false
           const start = context.currentTime + 0.01
-          const peak = Math.max(0.0002, volume * 0.3)
+          // Louder than the first release (+6 dB), divided by the largest
+          // overlap so a chord or a repeated hit never clips.
+          const overlap = entry.notes.reduce((most, [, offset, length]) => {
+            const simultaneous = entry.notes.filter(
+              ([, otherOffset, otherLength]) => otherOffset < offset + length && offset < otherOffset + otherLength,
+            ).length
+            return Math.max(most, simultaneous)
+          }, 1)
+          const peak = Math.max(0.0002, volume * 0.6 / overlap)
           for (const [frequency, offset, duration] of entry.notes) {
             const at = start + offset
             const oscillator = context.createOscillator()
@@ -555,10 +605,7 @@ window.__ModuleLoader__.load({
           chime(context, tone, state.volume)
         }
 
-        const preview = () => {
-          const tone = resolve(state.tone)
-          if (tone !== null) previewTone(tone)
-        }
+
 
         // Browsers keep an AudioContext suspended until the page sees a
         // gesture; typing in the composer unlocks it here, well before the
@@ -704,7 +751,13 @@ window.__ModuleLoader__.load({
               const resolved = resolve(next)
               if (resolved !== null) previewTone(resolved)
             },
-            preview,
+            preview: (kind) => {
+              const choice = kind === 'failure'
+                ? state.failureTone
+                : kind === 'attention' ? state.attentionTone : state.tone
+              const tone = resolve(choice)
+              if (tone !== null) previewTone(tone)
+            },
           }),
         }, SoundRow))
       },

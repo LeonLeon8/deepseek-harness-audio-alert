@@ -14,14 +14,18 @@ confirmation, finishes its work, or fails.
 | A task fails, including running out of quota | Descending |
 
 Each state picks its own tone in **Settings → General → Task sounds**, or
-chooses *Same as completion* / *Silent*. Volume, preview, and a master switch
-sit in the same row.
+chooses *Same as completion* / *Silent*. Every tone select has its own
+**Preview** button, choosing a tone also plays it, and the row carries the
+volume and a master switch.
 
-Tones: `chime` · `rise` · `soft` · `ping` · `dings` · `beep` · `alert` · `low` ·
-`knock`. Every tone is synthesized in the browser, so there are no audio files
-and no network requests.
+Fifteen tones: `chime` · `rise` · `bell` · `chord` · `marimba` · `soft` ·
+`ping` · `dings` · `beep` · `pulse` · `alert` · `low` · `sweep` · `knock` ·
+`woodblock`. All synthesized in the browser: no audio files, no network
+requests.
 
 ## Install
+
+The bundle is named `dsh-audio-alert`.
 
 1. Download or clone this repository.
 2. In DeepSeek Harness open **Plugins → Add plugin** and choose this directory.
