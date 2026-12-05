@@ -1,5 +1,9 @@
 # One row: the Host half declares the editable preferences that the browser
-# Settings row writes, and the Client half owns the chime itself.
+# Settings row writes, and the Client half owns the sounds.
+#
+# The row id stays `notification-sound` because it is the settings namespace and
+# the key under which a profile stores saved preferences; renaming it would
+# orphan those values. The package name follows the repository.
 - insert:
     - id: notification-sound
-      name: '@local/dsh-notification-sound'
+      name: '@local/dsh-audio-alert'

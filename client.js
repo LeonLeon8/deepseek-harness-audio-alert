@@ -9,7 +9,7 @@
  * preferences arrive (so a stored "off" is always respected).
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-notification-sound',
+  id: '@local/dsh-audio-alert',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -98,7 +98,7 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.dsh-notification-sound__row {
+.dsh-audio-alert__row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -106,55 +106,55 @@ window.__ModuleLoader__.load({
   padding: 16px 0;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
-.dsh-notification-sound__text {
+.dsh-audio-alert__text {
   flex: 1;
   min-width: 0;
 }
-.dsh-notification-sound__title {
+.dsh-audio-alert__title {
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
   color: var(--dsw-alias-label-primary);
 }
-.dsh-notification-sound__desc {
+.dsh-audio-alert__desc {
   margin-top: 4px;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
 }
-.dsh-notification-sound__controls {
+.dsh-audio-alert__controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 12px;
 }
-.dsh-notification-sound__choices {
+.dsh-audio-alert__choices {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 8px;
 }
-.dsh-notification-sound__range {
+.dsh-audio-alert__range {
   width: 108px;
   margin: 0;
   accent-color: var(--dsw-alias-brand-primary);
   cursor: pointer;
 }
-.dsh-notification-sound__value {
+.dsh-audio-alert__value {
   min-width: 34px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.dsh-notification-sound__label {
+.dsh-audio-alert__label {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
 }
-.dsh-notification-sound__select {
+.dsh-audio-alert__select {
   height: 28px;
   padding: 0 8px;
   border: none;
@@ -165,7 +165,7 @@ window.__ModuleLoader__.load({
   font-size: 12px;
   cursor: pointer;
 }
-.dsh-notification-sound__button {
+.dsh-audio-alert__button {
   height: 28px;
   padding: 0 12px;
   border: 0.5px solid var(--dsw-alias-border-l2);
@@ -176,17 +176,17 @@ window.__ModuleLoader__.load({
   font-size: 12px;
   cursor: pointer;
 }
-.dsh-notification-sound__button:hover {
+.dsh-audio-alert__button:hover {
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
-.dsh-notification-sound__error {
+.dsh-audio-alert__error {
   margin-top: 8px;
   color: var(--dsw-alias-state-error-primary);
   font-size: 12px;
   line-height: 18px;
 }
-.dsh-notification-sound__switch {
+.dsh-audio-alert__switch {
   flex: none;
   width: 40px;
   height: 24px;
@@ -198,17 +198,17 @@ window.__ModuleLoader__.load({
   cursor: pointer;
   transition: background 120ms ease;
 }
-.dsh-notification-sound__switch[aria-checked='true'] {
+.dsh-audio-alert__switch[aria-checked='true'] {
   background: var(--dsw-alias-brand-primary);
 }
-.dsh-notification-sound__switch:disabled,
-.dsh-notification-sound__button:disabled,
-.dsh-notification-sound__select:disabled,
-.dsh-notification-sound__range:disabled {
+.dsh-audio-alert__switch:disabled,
+.dsh-audio-alert__button:disabled,
+.dsh-audio-alert__select:disabled,
+.dsh-audio-alert__range:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.dsh-notification-sound__knob {
+.dsh-audio-alert__knob {
   display: block;
   width: 20px;
   height: 20px;
@@ -217,13 +217,13 @@ window.__ModuleLoader__.load({
   transform: translateX(0);
   transition: transform 140ms ease;
 }
-.dsh-notification-sound__switch[aria-checked='true'] .dsh-notification-sound__knob {
+.dsh-audio-alert__switch[aria-checked='true'] .dsh-audio-alert__knob {
   transform: translateX(16px);
 }
-.dsh-notification-sound__switch:focus-visible,
-.dsh-notification-sound__button:focus-visible,
-.dsh-notification-sound__select:focus-visible,
-.dsh-notification-sound__range:focus-visible {
+.dsh-audio-alert__switch:focus-visible,
+.dsh-audio-alert__button:focus-visible,
+.dsh-audio-alert__select:focus-visible,
+.dsh-audio-alert__range:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
 }
@@ -265,10 +265,10 @@ window.__ModuleLoader__.load({
      * @returns the select with its label.
      */
     function ToneChoice({ id, label, ariaLabel, options, value, disabled, onChange, t }) {
-      return h('span', { className: 'dsh-notification-sound__choice' },
-        h('span', { className: 'dsh-notification-sound__label' }, label),
+      return h('span', { className: 'dsh-audio-alert__choice' },
+        h('span', { className: 'dsh-audio-alert__label' }, label),
         h('select', {
-          className: 'dsh-notification-sound__select',
+          className: 'dsh-audio-alert__select',
           value,
           disabled,
           'aria-label': ariaLabel,
@@ -289,14 +289,14 @@ window.__ModuleLoader__.load({
       const state = useTaskSounds((value) => value)
       const locked = state.status === 'loading'
       const doneOptions = TONE_NAMES.concat('off')
-      return h('div', { className: 'dsh-notification-sound__row' },
+      return h('div', { className: 'dsh-audio-alert__row' },
         h('style', { key: 'styles' }, CSS),
-        h('div', { className: 'dsh-notification-sound__text' },
-          h('div', { className: 'dsh-notification-sound__title' }, t('title')),
-          h('div', { className: 'dsh-notification-sound__desc' }, t('description')),
-          state.enabled && h('div', { className: 'dsh-notification-sound__controls' },
+        h('div', { className: 'dsh-audio-alert__text' },
+          h('div', { className: 'dsh-audio-alert__title' }, t('title')),
+          h('div', { className: 'dsh-audio-alert__desc' }, t('description')),
+          state.enabled && h('div', { className: 'dsh-audio-alert__controls' },
             h('input', {
-              className: 'dsh-notification-sound__range',
+              className: 'dsh-audio-alert__range',
               type: 'range',
               min: 0,
               max: 100,
@@ -306,15 +306,15 @@ window.__ModuleLoader__.load({
               'aria-label': t('volume'),
               onChange: (event) => { setVolume(Number(event.currentTarget.value) / 100) },
             }),
-            h('span', { className: 'dsh-notification-sound__value' }, Math.round(state.volume * 100) + '%'),
+            h('span', { className: 'dsh-audio-alert__value' }, Math.round(state.volume * 100) + '%'),
             h('button', {
-              className: 'dsh-notification-sound__button',
+              className: 'dsh-audio-alert__button',
               type: 'button',
               disabled: locked,
               onClick: () => { preview() },
             }, t('preview')),
           ),
-          state.enabled && h('div', { className: 'dsh-notification-sound__choices' },
+          state.enabled && h('div', { className: 'dsh-audio-alert__choices' },
             h(ToneChoice, {
               id: 'done',
               label: t('doneLabel'),
@@ -346,17 +346,17 @@ window.__ModuleLoader__.load({
               t,
             }),
           ),
-          state.error && h('div', { className: 'dsh-notification-sound__error', role: 'alert' }, t('error')),
+          state.error && h('div', { className: 'dsh-audio-alert__error', role: 'alert' }, t('error')),
         ),
         h('button', {
-          className: 'dsh-notification-sound__switch',
+          className: 'dsh-audio-alert__switch',
           type: 'button',
           role: 'switch',
           'aria-checked': state.enabled ? 'true' : 'false',
           'aria-label': t('title'),
           disabled: locked,
           onClick: () => { setEnabled(!state.enabled) },
-        }, h('span', { className: 'dsh-notification-sound__knob' })),
+        }, h('span', { className: 'dsh-audio-alert__knob' })),
       )
     }
 
