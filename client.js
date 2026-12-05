@@ -20,39 +20,211 @@ window.__ModuleLoader__.load({
     const COOLDOWN_MS = 1000
 
     /**
-     * The tone library: every select draws from this table. `notes` are
-     * `[frequency, offset seconds, duration seconds]`; a rising or repeated
-     * figure reads as "done" or "look here", a falling one as "did not finish".
+     * Scheduled sounds. The three state sounds are rendered for a WALL-E style
+     * robot voice: short, buzzy, slightly hoarse old-synth tones; the three
+     * previous tones stay selectable so a saved choice never breaks.
      */
     const TONES = {
+      done: { render: renderDone },
+      fail: { render: renderFail },
+      ask: { render: renderAsk },
       chime: { wave: 'sine', notes: [[659.25, 0, 0.24], [987.77, 0.11, 0.34]] },
-      rise: { wave: 'sine', notes: [[523.25, 0, 0.2], [659.25, 0.1, 0.2], [783.99, 0.2, 0.32]] },
-      bell: { wave: 'sine', notes: [[783.99, 0, 0.6]] },
-      chord: { wave: 'sine', notes: [[523.25, 0, 0.5], [659.25, 0, 0.5], [783.99, 0, 0.5]] },
-      marimba: { wave: 'triangle', notes: [[440, 0, 0.16], [587.33, 0.08, 0.16], [880, 0.16, 0.3]] },
-      soft: { wave: 'sine', notes: [[523.25, 0, 0.26], [659.25, 0.12, 0.3]] },
-      ping: { wave: 'sine', notes: [[1318.51, 0, 0.5]] },
-      dings: { wave: 'sine', notes: [[1046.5, 0, 0.16], [1046.5, 0.12, 0.22]] },
-      beep: { wave: 'square', notes: [[880, 0, 0.18]] },
-      pulse: { wave: 'sine', notes: [[660, 0, 0.08], [660, 0.12, 0.08], [660, 0.24, 0.08]] },
-      alert: { wave: 'sine', notes: [[659.25, 0, 0.22], [493.88, 0.13, 0.34]] },
-      low: { wave: 'sine', notes: [[330, 0, 0.3]] },
-      sweep: { wave: 'sine', notes: [[880, 0, 0.16], [698.46, 0.1, 0.16], [554.37, 0.2, 0.28]] },
       knock: { wave: 'triangle', notes: [[392, 0, 0.09], [392, 0.14, 0.09]] },
-      woodblock: { wave: 'triangle', notes: [[520, 0, 0.07]] },
+      dings: { wave: 'sine', notes: [[1046.5, 0, 0.16], [1046.5, 0.12, 0.22]] },
     }
 
     /** Every tone a select offers, in display order. */
-    const TONE_NAMES = [
-      'chime', 'rise', 'bell', 'chord', 'marimba', 'soft', 'ping',
-      'dings', 'beep', 'pulse', 'alert', 'low', 'sweep', 'knock', 'woodblock',
-    ]
+    const TONE_NAMES = ['done', 'fail', 'ask', 'chime', 'knock', 'dings']
     /** `same` reuses the completion tone; `off` plays nothing. */
     const SPECIAL_TONES = ['same', 'off']
     /** Options the failure and confirmation selects offer. */
     const OTHER_TONES = TONE_NAMES.concat(SPECIAL_TONES)
     /** Defaults used until the Host's accepted values arrive. */
-    const DEFAULTS = { enabled: true, volume: 0.5, tone: 'chime', failureTone: 'alert', attentionTone: 'dings' }
+    const DEFAULTS = { enabled: true, volume: 0.5, tone: 'done', failureTone: 'fail', attentionTone: 'ask' }
+
+    /** Deterministic noise buffer per audio context, for tape hiss and servo air. */
+    const NOISE_BUFFERS = new WeakMap()
+
+    /**
+     * Shared noise buffer, generated once per context so every burst can reuse it.
+     * @param context Audio context.
+     * @returns a 0.4 s buffer of deterministic white noise.
+     */
+    function noiseBuffer(context) {
+      const cached = NOISE_BUFFERS.get(context)
+      if (cached !== undefined) return cached
+      const frames = Math.max(1, Math.floor(context.sampleRate * 0.4))
+      const buffer = context.createBuffer(1, frames, context.sampleRate)
+      const channel = buffer.getChannelData(0)
+      let seed = 0x2f6e2b1
+      for (let index = 0; index < frames; index += 1) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff
+        channel[index] = (seed / 0x7fffffff) * 2 - 1
+      }
+      NOISE_BUFFERS.set(context, buffer)
+      return buffer
+    }
+
+    /**
+     * Schedule one shaped oscillator note.
+     * @param context Audio context.
+     * @param spec Note frequency, timing, level, and optional filter, glide, vibrato.
+     */
+    function note(context, spec) {
+      const amplitude = Math.max(0.0002, spec.level)
+      const oscillator = context.createOscillator()
+      oscillator.type = spec.wave ?? 'sine'
+      oscillator.frequency.setValueAtTime(spec.frequency, spec.at)
+      if (spec.glide !== undefined) {
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, spec.glide), spec.at + spec.duration)
+      }
+      const amp = context.createGain()
+      amp.gain.setValueAtTime(0.0001, spec.at)
+      amp.gain.exponentialRampToValueAtTime(amplitude, spec.at + 0.015)
+      amp.gain.setValueAtTime(amplitude, spec.at + spec.duration * 0.6)
+      amp.gain.exponentialRampToValueAtTime(0.0001, spec.at + spec.duration)
+      let output = oscillator
+      if (spec.filter !== undefined) {
+        const biquad = context.createBiquadFilter()
+        biquad.type = spec.filterType ?? 'lowpass'
+        biquad.Q.value = spec.q ?? 1
+        biquad.frequency.setValueAtTime(spec.filter, spec.at)
+        if (spec.filterGlide !== undefined) {
+          biquad.frequency.exponentialRampToValueAtTime(Math.max(40, spec.filterGlide), spec.at + spec.duration)
+        }
+        output.connect(biquad)
+        output = biquad
+      }
+      if (spec.vibrato !== undefined) {
+        const lfo = context.createOscillator()
+        const depth = context.createGain()
+        lfo.frequency.value = spec.vibrato.rate
+        depth.gain.value = spec.vibrato.depth
+        lfo.connect(depth)
+        depth.connect(oscillator.frequency)
+        lfo.start(spec.at)
+        lfo.stop(spec.at + spec.duration + 0.02)
+      }
+      output.connect(amp)
+      amp.connect(context.destination)
+      oscillator.start(spec.at)
+      oscillator.stop(spec.at + spec.duration + 0.02)
+    }
+
+    /**
+     * Schedule one filtered noise burst.
+     * @param context Audio context.
+     * @param spec Timing, level, and filter shape.
+     */
+    function noise(context, spec) {
+      const source = context.createBufferSource()
+      source.buffer = noiseBuffer(context)
+      const biquad = context.createBiquadFilter()
+      biquad.type = spec.filterType ?? 'bandpass'
+      biquad.Q.value = spec.q ?? 1
+      biquad.frequency.setValueAtTime(spec.filter, spec.at)
+      if (spec.sweepTo !== undefined) {
+        biquad.frequency.exponentialRampToValueAtTime(Math.max(40, spec.sweepTo), spec.at + spec.duration)
+      }
+      const amp = context.createGain()
+      amp.gain.setValueAtTime(0.0001, spec.at)
+      amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, spec.level), spec.at + Math.min(0.01, spec.duration / 2))
+      amp.gain.exponentialRampToValueAtTime(0.0001, spec.at + spec.duration)
+      source.connect(biquad)
+      biquad.connect(amp)
+      amp.connect(context.destination)
+      source.start(spec.at)
+      source.stop(spec.at + spec.duration + 0.02)
+    }
+
+    /**
+     * WALL-E style "pleased": three short rising beeps, then a servo sigh that
+     * rises and settles. About 0.6 s, no long melody, no glassy highs.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderDone(context, start, volume) {
+      const steps = [[523.25, 0], [659.25, 0.11], [783.99, 0.22]]
+      for (const [frequency, offset] of steps) {
+        const at = start + offset
+        // A buzzy body plus a detuned twin: the slow beat is the hoarse, taped edge.
+        note(context, {
+          at, frequency, duration: 0.12, wave: 'square', level: volume * 0.4,
+          filter: 2400, q: 0.7, glide: frequency * 1.004,
+        })
+        note(context, {
+          at, frequency: frequency * 1.007, duration: 0.12, wave: 'triangle', level: volume * 0.2,
+          filter: 1800, q: 0.7,
+        })
+        noise(context, { at, duration: 0.05, level: volume * 0.045, filter: 3000, q: 0.6 })
+      }
+      note(context, {
+        at: start + 0.4, frequency: 200, glide: 330, duration: 0.18, wave: 'triangle',
+        level: volume * 0.32, filter: 900, filterType: 'bandpass', q: 2.2,
+        vibrato: { rate: 26, depth: 24 },
+      })
+      noise(context, { at: start + 0.4, duration: 0.17, level: volume * 0.06, filter: 1200, sweepTo: 2400, q: 1.2 })
+    }
+
+    /**
+     * WALL-E style "dejected": a falling 300 Hz to 120 Hz bee-guh, stuttered by
+     * fault gaps and a short low hum, ending as a servo vents. No alarm, no rumble.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderFail(context, start, volume) {
+      const glide = (seconds) => 300 * Math.pow(0.4, Math.max(0, seconds) / 0.5)
+      const segments = [[0, 0.15], [0.17, 0.1], [0.29, 0.21]]
+      note(context, { at: start, frequency: 62, duration: 0.34, wave: 'sine', level: volume * 0.14 })
+      for (const [offset, duration] of segments) {
+        note(context, {
+          at: start + offset,
+          frequency: glide(offset),
+          glide: glide(offset + duration),
+          duration,
+          wave: 'sawtooth',
+          level: volume * 0.4,
+          filter: 900,
+          filterGlide: 460,
+          q: 3.2,
+          vibrato: { rate: 7, depth: 5 },
+        })
+        noise(context, { at: start + offset, duration: 0.02, level: volume * 0.09, filter: 1700, q: 1.4 })
+      }
+      note(context, {
+        at: start + 0.54, frequency: 220, glide: 120, duration: 0.14, wave: 'triangle',
+        level: volume * 0.16, filter: 700, filterType: 'bandpass', q: 1.6,
+        vibrato: { rate: 18, depth: 14 },
+      })
+      noise(context, { at: start + 0.54, duration: 0.14, level: volume * 0.11, filter: 900, sweepTo: 300, q: 1 })
+    }
+
+    /**
+     * WALL-E style "curious": a relay click, two narrow-band beeps 150 ms apart
+     * with the second one rising, and a tiny head-tilt servo.
+     * @param context Audio context.
+     * @param start Scheduled start time.
+     * @param volume Playback level, 0 to 1.
+     */
+    function renderAsk(context, start, volume) {
+      noise(context, { at: start, duration: 0.012, level: volume * 0.15, filter: 2600, q: 0.8 })
+      note(context, {
+        at: start + 0.02, frequency: 660, glide: 690, duration: 0.07, wave: 'triangle',
+        level: volume * 0.4, filter: 1500, filterType: 'bandpass', q: 2,
+      })
+      note(context, {
+        at: start + 0.17, frequency: 780, glide: 870, duration: 0.1, wave: 'triangle',
+        level: volume * 0.38, filter: 1700, filterType: 'bandpass', q: 2,
+      })
+      note(context, {
+        at: start + 0.18, frequency: 1100, glide: 1260, duration: 0.08, wave: 'sine',
+        level: volume * 0.09, filter: 2200, filterType: 'bandpass', q: 3,
+        vibrato: { rate: 40, depth: 40 },
+      })
+      noise(context, { at: start, duration: 0.28, level: volume * 0.022, filter: 3200, q: 0.6 })
+    }
     /** Provider failure codes that mean the account or its quota ran out. */
     const QUOTA_CODES = new Set(['QUOTA', 'ACCOUNT_QUOTA'])
 
@@ -66,21 +238,12 @@ window.__ModuleLoader__.load({
       'doneAria': '完成音色',
       'failureAria': '失败音色',
       'attentionAria': '待确认音色',
+      'tone.done': '得意',
+      'tone.fail': '泄气',
+      'tone.ask': '疑问',
       'tone.chime': '清脆',
-      'tone.rise': '上行',
-      'tone.bell': '钟鸣',
-      'tone.chord': '和弦',
-      'tone.marimba': '木琴',
-      'tone.soft': '柔和',
-      'tone.ping': '高音',
-      'tone.dings': '双叮',
-      'tone.beep': '哔声',
-      'tone.pulse': '三连',
-      'tone.alert': '下行',
-      'tone.low': '低音',
-      'tone.sweep': '滑落',
       'tone.knock': '叩击',
-      'tone.woodblock': '木块',
+      'tone.dings': '双叮',
       'tone.same': '同完成',
       'tone.off': '不响',
       'preview': '试听',
@@ -97,21 +260,12 @@ window.__ModuleLoader__.load({
       'doneAria': 'Completion tone',
       'failureAria': 'Failure tone',
       'attentionAria': 'Confirmation tone',
+      'tone.done': 'Pleased',
+      'tone.fail': 'Dejected',
+      'tone.ask': 'Curious',
       'tone.chime': 'Chime',
-      'tone.rise': 'Rising',
-      'tone.bell': 'Bell',
-      'tone.chord': 'Chord',
-      'tone.marimba': 'Marimba',
-      'tone.soft': 'Soft',
-      'tone.ping': 'Ping',
-      'tone.dings': 'Double ding',
-      'tone.beep': 'Beep',
-      'tone.pulse': 'Pulse',
-      'tone.alert': 'Descending',
-      'tone.low': 'Low',
-      'tone.sweep': 'Sweep',
       'tone.knock': 'Knock',
-      'tone.woodblock': 'Woodblock',
+      'tone.dings': 'Double ding',
       'tone.same': 'Same as completion',
       'tone.off': 'Silent',
       'preview': 'Preview',
@@ -537,15 +691,11 @@ window.__ModuleLoader__.load({
           const entry = TONES[name]
           if (context === null || entry === undefined || volume <= 0) return false
           const start = context.currentTime + 0.01
-          // Louder than the first release (+6 dB), divided by the largest
-          // overlap so a chord or a repeated hit never clips.
-          const overlap = entry.notes.reduce((most, [, offset, length]) => {
-            const simultaneous = entry.notes.filter(
-              ([, otherOffset, otherLength]) => otherOffset < offset + length && offset < otherOffset + otherLength,
-            ).length
-            return Math.max(most, simultaneous)
-          }, 1)
-          const peak = Math.max(0.0002, volume * 0.6 / overlap)
+          if (entry.render !== undefined) {
+            entry.render(context, start, volume)
+            return true
+          }
+          const peak = Math.max(0.0002, volume * 0.6)
           for (const [frequency, offset, duration] of entry.notes) {
             const at = start + offset
             const oscillator = context.createOscillator()

@@ -9,19 +9,26 @@ confirmation, finishes its work, or fails.
 
 | When | Default |
 |---|---|
-| A confirmation prompt appears (approval, question with options) | Double ding |
-| A task finishes | Chime |
-| A task fails, including running out of quota | Descending |
+| A confirmation prompt appears (approval, question with options) | Curious |
+| A task finishes | Pleased |
+| A task fails, including running out of quota | Dejected |
 
-Each state picks its own tone in **Settings → General → Task sounds**, or
-chooses *Same as completion* / *Silent*. Every tone select has its own
-**Preview** button, choosing a tone also plays it, and the row carries the
-volume and a master switch.
+The three default tones are built as an old-synth WALL-E style robot voice:
 
-Fifteen tones: `chime` · `rise` · `bell` · `chord` · `marimba` · `soft` ·
-`ping` · `dings` · `beep` · `pulse` · `alert` · `low` · `sweep` · `knock` ·
-`woodblock`. All synthesized in the browser: no audio files, no network
-requests.
+- **Pleased** (about 0.6 s) — three short rising beeps (523 → 659 → 784 Hz),
+  each with a slightly detuned twin for the hoarse tape edge, then a short
+  rising servo sigh.
+- **Dejected** — a 300 Hz to 120 Hz falling "bee-guh" with two fault stutters,
+  a short low hum, and a servo venting at the end.
+- **Curious** — a relay click, two narrow-band beeps 150 ms apart with the
+  second one rising, and a tiny head-tilt servo.
+
+Each state picks any tone in **Settings → General → Task sounds**; the three
+earlier tones (`chime`, `knock`, `dings`) stay in the list. Every tone select
+has its own **Preview** button, choosing a tone also plays it, and the row
+carries the volume and a master switch.
+
+All tones are synthesized in the browser: no audio files, no network requests.
 
 ## Install
 

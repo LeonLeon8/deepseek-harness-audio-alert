@@ -11,10 +11,7 @@
 import z from './vendor/schemastery.mjs'
 
 /** Tones every select offers, matching the client's library. */
-const TONE_NAMES = [
-  'chime', 'rise', 'bell', 'chord', 'marimba', 'soft', 'ping',
-  'dings', 'beep', 'pulse', 'alert', 'low', 'sweep', 'knock', 'woodblock',
-]
+const TONE_NAMES = ['done', 'fail', 'ask', 'chime', 'knock', 'dings']
 /** `same` reuses the completion tone; `off` plays nothing. */
 const SPECIAL_TONES = ['same', 'off']
 
@@ -25,11 +22,11 @@ export const Config = z.object({
   /** Playback level, 0 (silent) to 1 (full). */
   volume: z.number().default(0.5).volatile(),
   /** Sound for a completed task. */
-  tone: z.union([...TONE_NAMES, 'off']).default('chime').volatile(),
+  tone: z.union([...TONE_NAMES, 'off']).default('done').volatile(),
   /** Sound for a failed or interrupted task. */
-  failureTone: z.union([...TONE_NAMES, ...SPECIAL_TONES]).default('alert').volatile(),
+  failureTone: z.union([...TONE_NAMES, ...SPECIAL_TONES]).default('fail').volatile(),
   /** Sound when a confirmation dialog asks for the user. */
-  attentionTone: z.union([...TONE_NAMES, ...SPECIAL_TONES]).default('dings').volatile(),
+  attentionTone: z.union([...TONE_NAMES, ...SPECIAL_TONES]).default('ask').volatile(),
 })
 
 /**
